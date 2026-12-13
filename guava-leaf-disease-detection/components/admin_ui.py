@@ -107,7 +107,7 @@ def render_admin_login(default_tab: str = "login"):
                 st.markdown("##### 🔐 Administrator Sign In")
                 username = st.text_input("Username", value="", placeholder="Enter admin username (Default: admin)", key="login_user")
                 password = st.text_input("Password", type="password", placeholder="Enter secure password (Default: admin@guava2026)", key="login_pass")
-                submit = st.form_submit_button("🔒 Authenticate & Access", use_container_width=True, type="primary")
+                submit = st.form_submit_button("🔒 Authenticate & Access", width="stretch", type="primary")
 
                 if submit:
                     success, msg = verify_credentials(username, password)
@@ -134,7 +134,7 @@ def render_admin_login(default_tab: str = "login"):
                     help="System authorization key required to provision administrator accounts.",
                     key="reg_key"
                 )
-                signup_btn = st.form_submit_button("🚀 Provision Admin Account", use_container_width=True, type="primary")
+                signup_btn = st.form_submit_button("🚀 Provision Admin Account", width="stretch", type="primary")
 
                 if signup_btn:
                     ok, reg_msg = register_admin(new_user, new_pass, confirm_pass, access_key)
@@ -161,7 +161,7 @@ def render_authenticated_dashboard():
         </div>
         """, unsafe_allow_html=True)
     with h_col2:
-        if st.button("🚪 Sign Out", key="admin_sign_out_btn", use_container_width=True):
+        if st.button("🚪 Sign Out", key="admin_sign_out_btn", width="stretch"):
             log_audit_event(user, "LOGOUT", "Admin signed out.")
             st.session_state.admin_session = None
             st.rerun()
@@ -199,7 +199,7 @@ def render_authenticated_dashboard():
         
         if farmers_list:
             df_farmers = pd.DataFrame(farmers_list)
-            st.dataframe(df_farmers[["farmer_id", "full_name", "username", "mobile_number", "village", "taluka", "district", "account_status", "created_at"]], use_container_width=True)
+            st.dataframe(df_farmers[["farmer_id", "full_name", "username", "mobile_number", "village", "taluka", "district", "account_status", "created_at"]], width="stretch")
 
             st.markdown("##### ⚙️ Quick Account Status Toggle")
             sel_farmer_id = st.selectbox("Select Farmer to Manage:", [f"{f['farmer_id']} - {f['full_name']} ({f['username']})" for f in farmers_list], key="adm_sel_farmer")
@@ -247,7 +247,7 @@ def render_authenticated_dashboard():
         st.markdown("##### 📜 Recent System Diagnoses Log")
         all_diags = get_all_system_diagnoses(limit=50)
         if all_diags:
-            st.dataframe(pd.DataFrame(all_diags), use_container_width=True)
+            st.dataframe(pd.DataFrame(all_diags), width="stretch")
         else:
             st.info("No diagnoses recorded across the platform yet.")
 
@@ -301,7 +301,7 @@ def render_authenticated_dashboard():
             col_diag_img, col_diag_res = st.columns([1, 1])
             with col_diag_img:
                 img_prev = Image.open(diag_file)
-                st.image(img_prev, caption="Diagnostic Input", use_container_width=True)
+                st.image(img_prev, caption="Diagnostic Input", width="stretch")
 
             with col_diag_res:
                 with st.spinner("Executing controlled diagnostic pass..."):
@@ -319,10 +319,10 @@ def render_authenticated_dashboard():
                         {"Disease Class": c, "Probability (%)": prob * 100.0}
                         for c, prob in res["probabilities"].items()
                     ])
-                    st.dataframe(df_probs, use_container_width=True)
+                    st.dataframe(df_probs, width="stretch")
 
                     if res.get("gradcam_vis") is not None:
-                        st.image(res["gradcam_vis"], caption="Diagnostic Grad-CAM Activation", use_container_width=True)
+                        st.image(res["gradcam_vis"], caption="Diagnostic Grad-CAM Activation", width="stretch")
                 else:
                     st.error(res.get("message"))
 
@@ -387,7 +387,7 @@ def render_authenticated_dashboard():
         audits = get_audit_logs(limit=50)
         if audits:
             df_audit = pd.DataFrame(audits)
-            st.dataframe(df_audit.drop(columns=["id"], errors="ignore"), use_container_width=True)
+            st.dataframe(df_audit.drop(columns=["id"], errors="ignore"), width="stretch")
         else:
             st.info("No audit logs found.")
 

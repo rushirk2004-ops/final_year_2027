@@ -6,6 +6,7 @@ Personalized dashboard for authenticated farmers. Provides:
 3. "My Diagnosis History" with filters (Target, Disease) and safe record deletion
 4. Profile viewer & updater, password changer, and secure session logout.
 """
+import os
 import streamlit as st
 import pandas as pd
 from PIL import Image
@@ -58,7 +59,7 @@ def render_farmer_dashboard(farmer_session: Dict[str, Any], is_mr: bool = False)
         """, unsafe_allow_html=True)
 
         # Logout button in sidebar
-        if st.button("🚪 " + t("logout_btn", is_mr), key="f_sidebar_logout_btn", use_container_width=True):
+        if st.button("🚪 " + t("logout_btn", is_mr), key="f_sidebar_logout_btn", width="stretch"):
             st.session_state.farmer_session = None
             st.success("✅ " + ("लॉगआउट यशस्वी." if is_mr else "Logged out successfully."))
             st.rerun()
@@ -175,13 +176,13 @@ def render_detection_workspace(farmer_id: str, model_name: str, uncertainty_thre
                     <span>📐 <strong>{'रिझोल्यूशन' if is_mr else 'Size'}:</strong> {w} × {h} px</span>
                 </div>
                 """, unsafe_allow_html=True)
-                st.image(pil_img, caption="निवडलेला नमुना" if is_mr else "Selected Leaf Sample", use_container_width=True)
+                st.image(pil_img, caption="निवडलेला नमुना" if is_mr else "Selected Leaf Sample", width="stretch")
             except Exception as e:
                 st.error(f"❌ Error: {e}")
 
         analyze_clicked = False
         if file_valid and pil_img is not None:
-            analyze_clicked = st.button(t("analyze_btn", is_mr), use_container_width=True, type="primary", key="auth_analyze_btn")
+            analyze_clicked = st.button(t("analyze_btn", is_mr), width="stretch", type="primary", key="auth_analyze_btn")
 
     with col_result:
         st.markdown(f"""
@@ -220,7 +221,7 @@ def render_detection_workspace(farmer_id: str, model_name: str, uncertainty_thre
         )
 
         if not should_run:
-            st.info("👉 " + ("फोटो तयार आहे. निदानासाठी डाव्या बाजूला <b>'पानाचे विश्लेषण करा'</b> वर क्लिक करा." if is_mr else "Photo ready. Click the green <b>'Analyze Foliage Now'</b> button on the left to start AI diagnosis."))
+            st.info("👉 " + ("फोटो तयार आहे. निदानासाठी डाव्या बाजूला **'पानाचे विश्लेषण करा'** वर क्लिक करा." if is_mr else "Photo ready. Click the green **'Analyze Foliage Now'** button on the left to start AI diagnosis."))
             return
 
         if analyze_clicked or (st.session_state.get(f"cached_fid_{farmer_id}") != current_file_id):
@@ -285,40 +286,48 @@ def render_detection_workspace(farmer_id: str, model_name: str, uncertainty_thre
         status_color = "#D8F36A" if is_healthy else ("#FFA500" if is_uncertain else "#EF4444")
         status_title = "निरोगी पान (Healthy)" if is_healthy else ("रोग आढळला (Disease Detected)" if is_mr else "Disease Detected")
 
-        st.markdown(f"""
-        <div class="{card_class}">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;">
-                <div>
-                    <div style="font-size: 0.9rem; font-weight: 700; color: #D8F36A; text-transform: uppercase; letter-spacing: 0.5px;">
-                        {'रोग निदान निष्कर्ष' if is_mr else 'AI Pathology Classification'}
-                    </div>
-                    <div class="result-title">
-                        {info['icon']} {disease_name}
-                    </div>
-                </div>
-                <div style="background: rgba(0, 0, 0, 0.45); border: 1px solid {status_color}; border-radius: 30px; padding: 6px 16px; font-weight: 700; color: {status_color}; font-size: 0.95rem;">
-                    ● {status_title}
-                </div>
-            </div>
-            
-            <div style="margin-top: 14px;">
-                <div style="display: flex; justify-content: space-between; font-size: 0.9rem; color: #CBD5E1; margin-bottom: 4px;">
-                    <span>{'विश्वासार्हता (Confidence Score)' if is_mr else 'Confidence Score'}</span>
-                    <strong style="color: #38BDF8;">{confidence_pct:.2f}%</strong>
-                </div>
-                <div style="width: 100%; height: 10px; background: rgba(0,0,0,0.5); border-radius: 5px; overflow: hidden;">
-                    <div style="width: {confidence_pct}%; height: 100%; background: linear-gradient(90deg, #21A366 0%, #D8F36A 70%, #FFC857 100%);"></div>
-                </div>
-            </div>
+        raw_severity = info.get("severity", "Moderate")
+        if raw_severity == "None":
+            severity_label = "काहीही नाही (निरोगी)" if is_mr else "None (Healthy)"
+        elif raw_severity == "High":
+            severity_label = "जास्त (High)" if is_mr else "High"
+        elif raw_severity == "Medium":
+            severity_label = "मध्यम (Medium)" if is_mr else "Medium"
+        elif raw_severity == "Medium to High":
+            severity_label = "मध्यम ते जास्त" if is_mr else "Medium to High"
+        else:
+            severity_label = raw_severity
 
-            <div style="margin-top: 12px; display: flex; flex-wrap: wrap;">
-                <span class="result-meta-chip">🤖 {model_name}</span>
-                <span class="result-meta-chip">⚡ {latency:.1f} ms</span>
-                <span class="result-meta-chip">🎯 {'तीव्रता' if is_mr else 'Severity'}: {info.get('severity', 'Moderate')}</span>
-                <span class="result-meta-chip">💾 {'इतिहासात जतन केले' if is_mr else 'Saved to Profile History'}</span>
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(f"""<div class="{card_class}">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap;">
+<div>
+<div style="font-size: 0.9rem; font-weight: 700; color: #D8F36A; text-transform: uppercase; letter-spacing: 0.5px;">
+{'रोग निदान निष्कर्ष' if is_mr else 'AI Pathology Classification'}
+</div>
+<div class="result-title">
+{info['icon']} {disease_name}
+</div>
+</div>
+<div style="background: rgba(0, 0, 0, 0.45); border: 1px solid {status_color}; border-radius: 30px; padding: 6px 16px; font-weight: 700; color: {status_color}; font-size: 0.95rem;">
+● {status_title}
+</div>
+</div>
+<div style="margin-top: 14px;">
+<div style="display: flex; justify-content: space-between; font-size: 0.9rem; color: #CBD5E1; margin-bottom: 4px;">
+<span>{'विश्वासार्हता (Confidence Score)' if is_mr else 'Confidence Score'}</span>
+<strong style="color: #38BDF8;">{confidence_pct:.2f}%</strong>
+</div>
+<div style="width: 100%; height: 10px; background: rgba(0,0,0,0.5); border-radius: 5px; overflow: hidden;">
+<div style="width: {confidence_pct}%; height: 100%; background: linear-gradient(90deg, #21A366 0%, #D8F36A 70%, #FFC857 100%);"></div>
+</div>
+</div>
+<div style="margin-top: 12px; display: flex; flex-wrap: wrap;">
+<span class="result-meta-chip">🤖 {model_name}</span>
+<span class="result-meta-chip">⚡ {latency:.1f} ms</span>
+<span class="result-meta-chip">🎯 {'तीव्रता' if is_mr else 'Severity'}: {severity_label}</span>
+<span class="result-meta-chip">💾 {'इतिहासात जतन केले' if is_mr else 'Saved to Profile History'}</span>
+</div>
+</div>""", unsafe_allow_html=True)
 
         if is_uncertain:
             st.warning(
@@ -334,7 +343,7 @@ def render_detection_workspace(farmer_id: str, model_name: str, uncertainty_thre
                 </div>
             </div>
             """, unsafe_allow_html=True)
-            st.image(gradcam_vis, caption="Grad-CAM Layer Activation Map", use_container_width=True)
+            st.image(gradcam_vis, caption="Grad-CAM Layer Activation Map", width="stretch")
 
         with st.expander("📊 " + ("सर्व रोगांची संभाव्यता (Probability Breakdown)" if is_mr else "All Class Probabilities")):
             for c_name, prob in probabilities.items():
@@ -446,9 +455,14 @@ def render_farmer_history_view(farmer_id: str, is_mr: bool):
             with exp_col1:
                 if img_p and os.path.exists(img_p):
                     try:
-                        st.image(img_p, caption=f"Scan #{diag_id}", use_container_width=True)
+                        st.image(img_p, caption=f"Scan #{diag_id}", width="stretch")
                     except Exception:
                         st.caption("Image file")
+                elif rec.get("image_blob"):
+                    try:
+                        st.image(rec["image_blob"], caption=f"Scan #{diag_id}", width="stretch")
+                    except Exception:
+                        st.caption("Image data")
                 else:
                     st.caption("🔒 Stored in-memory only")
             with exp_col2:
@@ -486,7 +500,7 @@ def render_farmer_profile_view(farmer_data: Dict[str, Any], is_mr: bool):
             dist = st.text_input(t("district", is_mr), value=farmer_data.get("district", ""), key="ep_dist")
             st_val = st.text_input(t("state", is_mr), value=farmer_data.get("state", "Maharashtra"), key="ep_st")
 
-            save_btn = st.form_submit_button(t("update_profile_btn", is_mr), use_container_width=True, type="primary")
+            save_btn = st.form_submit_button(t("update_profile_btn", is_mr), width="stretch", type="primary")
             if save_btn:
                 ok, msg = update_farmer_profile(farmer_id, fn, mob, em, vil, tal, dist, st_val)
                 if ok:
@@ -502,7 +516,7 @@ def render_farmer_profile_view(farmer_data: Dict[str, Any], is_mr: bool):
             new_p = st.text_input(t("new_password", is_mr), type="password", key="cp_new")
             conf_p = st.text_input(t("confirm_new_password", is_mr), type="password", key="cp_conf")
 
-            pwd_btn = st.form_submit_button(t("update_password_btn", is_mr), use_container_width=True)
+            pwd_btn = st.form_submit_button(t("update_password_btn", is_mr), width="stretch")
             if pwd_btn:
                 ok, msg = change_farmer_password(farmer_id, curr_p, new_p, conf_p)
                 if ok:

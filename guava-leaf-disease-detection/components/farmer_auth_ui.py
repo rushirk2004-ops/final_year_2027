@@ -71,7 +71,7 @@ def render_farmer_login_form(is_mr: bool = False):
             key="f_login_pass"
         )
 
-        submit = st.form_submit_button(t('login_submit_btn', is_mr), use_container_width=True, type="primary")
+        submit = st.form_submit_button(t('login_submit_btn', is_mr), width="stretch", type="primary")
 
         if submit:
             if not username or not password:
@@ -148,7 +148,7 @@ def render_farmer_signup_form(is_mr: bool = False):
         with col_p2:
             confirm = st.text_input(f"{t('confirm_password', is_mr)} *", type=p_type, placeholder="Re-enter password", key="reg_p2")
 
-        signup_btn = st.form_submit_button(t('register_submit_btn', is_mr), use_container_width=True, type="primary")
+        signup_btn = st.form_submit_button(t('register_submit_btn', is_mr), width="stretch", type="primary")
 
         if signup_btn:
             ok, msg, f_id = register_farmer_account(

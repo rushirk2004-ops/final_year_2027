@@ -19,6 +19,7 @@ guava-leaf-disease-detection/data/
 # SQLite databases & runtime storage
 *.db
 guava-leaf-disease-detection/storage/*.db
+guava-leaf-disease-detection/storage/farmer_uploads/
 
 # Office / Temporary files
 ~$*
